@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { durationMs, fmtDuration, fmtHours, isValidShiftRange, splitShiftByDay, type Shift } from "../hours";
+import { durationMs, fmtDuration, fmtHours, isValidShiftRange, payFor, splitShiftByDay, totalHours, totalMs, type Shift } from "../hours";
 import { periodFor } from "../periods";
 import { buildReport, toCSV, toHTML, toR1C1, toSheet, toText, toTSV } from "../report";
 
@@ -31,6 +31,18 @@ describe("hours", () => {
     expect(isValidShiftRange(0, 25 * 3_600_000)).toMatch(/24 hours/);
     expect(isValidShiftRange(0, null)).toBeNull();
     expect(isValidShiftRange(0, 60_000)).toBeNull();
+  });
+
+  it("totals round each shift first so the sum matches the spreadsheet", () => {
+    // Rows show 1.25, 1.50, 0.50, 1.29, 2.32, 3.19, 2.53 = 12.58, but the raw
+    // durations sum to 754 min = 12.5667 h, which would round to 12.57.
+    const mins = [75, 90, 30, 77.2, 139, 191.2, 151.6];
+    const list = mins.map((m, i) =>
+      shift(String(i), "2026-09-10T14:00:00Z", new Date(Date.parse("2026-09-10T14:00:00Z") + m * 60_000).toISOString()),
+    );
+    expect(totalMs(list) / 3_600_000).toBeCloseTo(12.5667, 3);
+    expect(totalHours(list)).toBe(12.58);
+    expect(payFor(12.58, 25)).toBe(314.5);
   });
 
   it("splits an overnight shift at local midnight", () => {
@@ -141,17 +153,33 @@ describe("report", () => {
   it("HTML formula cells carry Sheets' relative-formula attributes", () => {
     const html = toHTML(toSheet(buildReport(shifts, period, tz, 40)));
     expect(html).toContain(
-      `data-sheets-value='{"1":3,"3":7}' data-sheets-formula="=SUM(R[4]C[2]:R[6]C[2])">=SUM(D10:D12)</td>`,
+      `data-sheets-value='{"1":3,"3":7}' data-sheets-numberformat='{"1":2,"2":"0.00","3":1}' data-sheets-formula="=SUM(R[4]C[2]:R[6]C[2])">=SUM(D10:D12)</td>`,
     );
-    expect(html).toContain(`data-sheets-value='{"1":3,"3":280}' data-sheets-formula="=R[-2]C[0]*R[-1]C[0]">=B5*B6</td>`);
+    expect(html).toContain(
+      `data-sheets-value='{"1":3,"3":280}' data-sheets-numberformat='{"1":4,"2":"\\"$\\"#,##0.00","3":1}' data-sheets-formula="=R[-2]C[0]*R[-1]C[0]">=B5*B6</td>`,
+    );
+  });
+
+  it("HTML numeric cells carry two-decimal / date / time formats for both apps", () => {
+    const html = toHTML(toSheet(buildReport(shifts, period, tz, 40)));
+    // rate: Excel via mso-number-format, Sheets via data-sheets-numberformat
+    expect(html).toContain(
+      `<td style='text-align:right;border-top:1px solid #000;border-right:1px solid #000;mso-number-format:"0\\.00"' data-sheets-value='{"1":3,"3":40}' data-sheets-numberformat='{"1":2,"2":"0.00","3":1}'>40.00</td>`,
+    );
+    // shift hours
+    expect(html).toContain(`mso-number-format:"0\\.00"' data-sheets-value='{"1":3,"3":3}' data-sheets-numberformat='{"1":2,"2":"0.00","3":1}'>3.00</td>`);
+    // date and time cells are serial numbers with date/time formats
+    expect(html).toContain(`data-sheets-value='{"1":3,"3":46272}' data-sheets-numberformat='{"1":5,"2":"m/d/yyyy","3":1}'>9/7/2026</td>`);
+    expect(html).toContain(`data-sheets-value='{"1":3,"3":0.375}' data-sheets-numberformat='{"1":6,"2":"h:mm am/pm","3":1}'>9:00 AM</td>`);
+    // text cells get none of that
+    expect(html).toContain("<td>Built login page</td>");
   });
 
   it("HTML carries bold, alignment and per-side borders", () => {
     const html = toHTML(toSheet(buildReport(shifts, period, tz, 40), "A <b> & B"));
-    expect(html).toContain('<td style="font-weight:bold">Aug 31 - Sep 13, 2026</td>');
+    expect(html).toContain("<td style='font-weight:bold'>Aug 31 - Sep 13, 2026</td>");
     expect(html).toContain("A &lt;b&gt; &amp; B");
-    expect(html).toContain('<td style="border-top:1px solid #000;border-left:1px solid #000">Rate</td>');
-    expect(html).toContain('<td style="text-align:right;border-top:1px solid #000;border-right:1px solid #000">40.00</td>');
+    expect(html).toContain("<td style='border-top:1px solid #000;border-left:1px solid #000'>Rate</td>");
     // every row is padded to the full width so columns stay aligned on paste
     const rows = html.match(/<tr>/g)!;
     expect(rows).toHaveLength(12);

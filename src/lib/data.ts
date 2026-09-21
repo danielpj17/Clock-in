@@ -2,7 +2,7 @@ import { and, asc, gte, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { settings, shifts, type SettingsRow, type ShiftRow } from "@/db/schema";
 import { todayIn } from "./dates";
-import { durationMs, fmtDuration, fmtMoney, totalMs, type Shift } from "./hours";
+import { durationMs, fmtDuration, fmtMoney, payFor, totalHours, type Shift } from "./hours";
 import { periodBounds, periodFor } from "./periods";
 
 import type { AppSettings } from "./types";
@@ -85,8 +85,8 @@ export async function listShifts(from: Date, to: Date): Promise<Shift[]> {
 }
 
 export interface Summary {
-  todayMs: number;
-  periodMs: number;
+  todayHours: number;
+  periodHours: number;
   periodPay: number | null;
   period: { start: string; end: string };
 }
@@ -106,11 +106,11 @@ export async function summarize(s: AppSettings, now = Date.now()): Promise<Summa
     const t = Date.parse(r.clockIn);
     return t >= tFrom.getTime() && t < tTo.getTime();
   });
-  const periodMs = totalMs(inPeriod, now);
+  const periodHours = totalHours(inPeriod, now);
   return {
-    todayMs: totalMs(todayRows, now),
-    periodMs,
-    periodPay: s.hourlyRate == null ? null : Math.round((periodMs / 3_600_000) * s.hourlyRate * 100) / 100,
+    todayHours: totalHours(todayRows, now),
+    periodHours,
+    periodPay: payFor(periodHours, s.hourlyRate),
     period: { start: period.start, end: period.end },
   };
 }
@@ -118,7 +118,7 @@ export async function summarize(s: AppSettings, now = Date.now()): Promise<Summa
 /** One-line status string for the Shortcut notification. */
 export function summaryLine(sum: Summary): string {
   const pay = sum.periodPay != null ? ` (${fmtMoney(sum.periodPay)})` : "";
-  return `Today: ${fmtDuration(sum.todayMs)} · Period: ${fmtDuration(sum.periodMs)}${pay}`;
+  return `Today: ${sum.todayHours.toFixed(2)} hrs · Period: ${sum.periodHours.toFixed(2)} hrs${pay}`;
 }
 
 export function shiftDurationLine(shift: Shift, now = Date.now()): string {

@@ -78,6 +78,28 @@ export function totalMs(shifts: Shift[], now: number = Date.now()): number {
   return shifts.reduce((acc, s) => acc + durationMs(s, now), 0);
 }
 
+/** A shift's hours as the 2-decimal number that appears on the timesheet. */
+export function shiftHours(s: Shift, now: number = Date.now()): number {
+  return Number(fmtHours(durationMs(s, now)));
+}
+
+/**
+ * Period total the way a spreadsheet computes it: round each shift to 2 decimals
+ * *first*, then sum. Summing raw durations can differ by a cent or two from what
+ * the employer's sheet shows, and the sheet is what gets paid against.
+ */
+export function totalHours(shifts: Shift[], now: number = Date.now()): number {
+  return round2(shifts.reduce((acc, s) => acc + shiftHours(s, now), 0));
+}
+
+export function payFor(hours: number, rate: number | null): number | null {
+  return rate == null ? null : round2(hours * rate);
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
 export function isValidShiftRange(clockIn: number, clockOut: number | null): string | null {
   if (!Number.isFinite(clockIn)) return "Invalid clock-in time";
   if (clockOut === null) return null;

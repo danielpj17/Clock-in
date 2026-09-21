@@ -1,5 +1,5 @@
 import { fmtDateRange, fmtLocalDate, fmtTime, type LocalDate } from "./dates";
-import { durationMs, fmtHours, fmtMoney, shiftDate, type Shift } from "./hours";
+import { durationMs, fmtHours, fmtMoney, payFor, shiftDate, totalHours, type Shift } from "./hours";
 import type { Period } from "./periods";
 
 export interface ReportRow {
@@ -51,16 +51,17 @@ export function buildReport(
         open: !s.clockOut,
       };
     });
-  const total = rows.reduce((a, r) => a + r.ms, 0);
-  const hours = total / 3_600_000;
+  // Round each shift before summing so the total matches the spreadsheet's SUM().
+  const inPeriod = shifts.filter((s) => rows.some((r) => r.id === s.id));
+  const hours = totalHours(inPeriod, now);
   return {
     period,
     title: `Pay period ${fmtDateRange(period.start, period.end)}, ${period.end.slice(0, 4)}`,
     rows,
-    totalMs: total,
+    totalMs: rows.reduce((a, r) => a + r.ms, 0),
     totalHours: hours.toFixed(2),
     rate,
-    pay: rate == null ? null : Math.round(hours * rate * 100) / 100,
+    pay: payFor(hours, rate),
   };
 }
 
@@ -210,10 +211,24 @@ export function toR1C1(formula: string, row: number, col: number): string {
 }
 
 /**
+ * Number formats for pasted HTML. Both apps parse pasted text into numbers and then
+ * show them in their default format ("25.00" → "25"), so every numeric cell carries
+ * an explicit format: Google Sheets reads data-sheets-numberformat (type 2 = number,
+ * 4 = currency, 5 = date, 6 = time), Excel reads the mso-number-format CSS property.
+ */
+const HTML_FMT: Record<CellFormat, { sheets: { type: number; pattern: string }; excel: string }> = {
+  date: { sheets: { type: 5, pattern: "m/d/yyyy" }, excel: "m\\/d\\/yyyy" },
+  time: { sheets: { type: 6, pattern: "h:mm am/pm" }, excel: "h\\:mm\\ AM\\/PM" },
+  hours: { sheets: { type: 2, pattern: "0.00" }, excel: "0\\.00" },
+  rate: { sheets: { type: 2, pattern: "0.00" }, excel: "0\\.00" },
+  money: { sheets: { type: 4, pattern: '"$"#,##0.00' }, excel: "\\0024\\#\\,\\#\\#0\\.00" },
+};
+
+/**
  * An HTML table for the clipboard. Google Sheets and Excel both keep inline bold,
- * borders and alignment when pasting text/html. Formula cells carry the "=..." text
- * (which both apps evaluate on paste) plus Sheets' data-sheets-* attributes so the
- * references stay relative wherever the paste lands.
+ * borders, alignment and number formats when pasting text/html. Formula cells carry
+ * the "=..." text (which both apps evaluate on paste) plus Sheets' data-sheets-*
+ * attributes so the references stay relative wherever the paste lands.
  */
 export function toHTML(sheet: Sheet): string {
   const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -226,11 +241,16 @@ export function toHTML(sheet: Sheet): string {
     for (const side of ["top", "bottom", "left", "right"] as const) {
       if (c.border?.[side]) s.push(`border-${side}:1px solid #000`);
     }
-    let a = s.length ? ` style="${s.join(";")}"` : "";
-    if (c.formula) {
-      // {"1":3,"3":n} is Sheets' encoding for a numeric cached value.
-      a += ` data-sheets-value='{"1":3,"3":${c.n ?? 0}}' data-sheets-formula="${esc(toR1C1(c.formula, row, col))}"`;
+    const numeric = c.format && (c.n != null || c.formula);
+    if (numeric) s.push(`mso-number-format:"${HTML_FMT[c.format!].excel}"`);
+    let a = s.length ? ` style='${s.join(";")}'` : "";
+    if (numeric) {
+      // {"1":3,"3":n} is Sheets' encoding for a numeric value (dates/times are serial days).
+      const { type, pattern } = HTML_FMT[c.format!].sheets;
+      a += ` data-sheets-value='${JSON.stringify({ 1: 3, 3: c.n ?? 0 })}'`;
+      a += ` data-sheets-numberformat='${JSON.stringify({ 1: type, 2: pattern, 3: 1 })}'`;
     }
+    if (c.formula) a += ` data-sheets-formula="${esc(toR1C1(c.formula, row, col))}"`;
     return a;
   };
   const tr = (row: SheetRow, r: number) => {

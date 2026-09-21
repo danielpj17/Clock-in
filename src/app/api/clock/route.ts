@@ -57,8 +57,8 @@ export const POST = handler(async (req) => {
       action: "in",
       shift: toShift(row),
       message: `Clocked in at ${fmtTime(at, tz)}. ${summaryLine(sum)}`,
-      todayHours: +(sum.todayMs / 3_600_000).toFixed(2),
-      periodHours: +(sum.periodMs / 3_600_000).toFixed(2),
+      todayHours: sum.todayHours,
+      periodHours: sum.periodHours,
       periodPay: sum.periodPay,
     });
   }
@@ -109,8 +109,8 @@ export const POST = handler(async (req) => {
       shift: toShift(row),
       message: `${prefix} · ${worked} this shift. ${summaryLine(sum)}`,
       shiftDuration: worked,
-      todayHours: +(sum.todayMs / 3_600_000).toFixed(2),
-      periodHours: +(sum.periodMs / 3_600_000).toFixed(2),
+      todayHours: sum.todayHours,
+      periodHours: sum.periodHours,
       periodPay: sum.periodPay,
     });
   }

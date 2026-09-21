@@ -1,7 +1,7 @@
 import { error, handler, json } from "@/lib/api";
 import { getSettings, listShifts } from "@/lib/data";
 import { diffDays, fmtDateRange, isLocalDate, todayIn } from "@/lib/dates";
-import { fmtDuration, fmtMoney, shiftDate, totalMs } from "@/lib/hours";
+import { fmtMoney, payFor, shiftDate, totalHours } from "@/lib/hours";
 import { periodBounds, periodFor } from "@/lib/periods";
 
 export const dynamic = "force-dynamic";
@@ -26,9 +26,8 @@ export const GET = handler(async (req) => {
     const d = shiftDate(r, s.timezone);
     return d >= period.start && d <= period.end;
   });
-  const ms = totalMs(rows, now);
-  const hours = ms / 3_600_000;
-  const pay = s.hourlyRate == null ? null : Math.round(hours * s.hourlyRate * 100) / 100;
+  const hours = totalHours(rows, now);
+  const pay = payFor(hours, s.hourlyRate);
   const daysRemaining = diffDays(period.end, today);
   const isLastDay = daysRemaining === 0;
   const label = fmtDateRange(period.start, period.end);
@@ -43,11 +42,11 @@ export const GET = handler(async (req) => {
     isLastDay,
     daysRemaining,
     shifts: rows.length,
-    totalHours: +hours.toFixed(2),
+    totalHours: hours,
     pay,
     message: isLastDay
-      ? `Pay period ${label} ends today — ${fmtDuration(ms)}${payText}. Time to submit your hours!`
-      : `Pay period ${label}: ${fmtDuration(ms)}${payText} so far, ${daysRemaining} day${daysRemaining === 1 ? "" : "s"} left.`,
+      ? `Pay period ${label} ends today — ${hours.toFixed(2)} hrs${payText}. Time to submit your hours!`
+      : `Pay period ${label}: ${hours.toFixed(2)} hrs${payText} so far, ${daysRemaining} day${daysRemaining === 1 ? "" : "s"} left.`,
     reportUrl: `${url.origin}/report?start=${period.start}`,
   });
 });
