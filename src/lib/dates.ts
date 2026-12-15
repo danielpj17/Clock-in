@@ -22,6 +22,13 @@ export function addDays(d: LocalDate, n: number): LocalDate {
   return new Date(t).toISOString().slice(0, 10);
 }
 
+/** Same day `n` months away, clamped to the month's last day (Jan 31 + 1 = Feb 28). */
+export function addMonths(d: LocalDate, n: number): LocalDate {
+  const [y, m, day] = parts(d);
+  const lastDay = new Date(Date.UTC(y, m + n, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + n, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
+
 export function diffDays(a: LocalDate, b: LocalDate): number {
   const [ay, am, ad] = parts(a);
   const [by, bm, bd] = parts(b);
@@ -76,12 +83,12 @@ export function fmtLocalDate(d: LocalDate, pattern = "MMM d"): string {
   return format(new Date(y, m - 1, day), pattern);
 }
 
-/** Value for an <input type="datetime-local"> showing `instant` in `tz`. */
+/** Wall-clock `yyyy-MM-ddTHH:mm` for `instant` in `tz`, as edited by DateTimeField. */
 export function toLocalInput(instant: Instant, tz: string): string {
   return fmtIn(instant, tz, "yyyy-MM-dd'T'HH:mm");
 }
 
-/** Parse a datetime-local value (`yyyy-MM-ddTHH:mm`) as wall-clock time in `tz`. */
+/** Parse a wall-clock value (`yyyy-MM-ddTHH:mm`) as wall-clock time in `tz`. */
 export function fromLocalInput(value: string, tz: string): Date | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value);
   if (!m) return null;

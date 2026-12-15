@@ -5,6 +5,7 @@ import { api, ApiError, getSecret } from "@/lib/api-client";
 import { fmtDateRange, fmtLocalDate, todayIn } from "@/lib/dates";
 import { periodFor } from "@/lib/periods";
 import type { AppSettings } from "@/lib/types";
+import { ApiKeysCard } from "./ApiKeysCard";
 import { useGate } from "./SecretGate";
 import { Toast } from "./Toast";
 
@@ -222,6 +223,8 @@ export function SettingsView() {
           </li>
         </ol>
       </section>
+
+      <ApiKeysCard onCopy={copy} />
 
       <section className="card mt-4 p-4">
         <h2 className="font-semibold">This device</h2>

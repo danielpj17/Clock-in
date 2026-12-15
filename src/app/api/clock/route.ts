@@ -116,4 +116,4 @@ export const POST = handler(async (req) => {
   }
 
   return error('action must be "in" or "out"', 400);
-});
+}, "write");

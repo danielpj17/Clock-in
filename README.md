@@ -25,7 +25,7 @@ PWA on the phone -------------------> same API, same secret
 npm install
 cp .env.example .env.local      # set APP_SECRET; leave DATABASE_URL out to use the embedded dev DB
 npm run dev                     # http://localhost:3000/#secret=<APP_SECRET>
-npm test                        # period / hours / report unit tests
+npm test                        # period / hours / report / API access tests
 npm run lint && npm run typecheck
 ```
 
@@ -36,7 +36,7 @@ Scripts: `db:push` (apply schema to `DATABASE_URL`), `db:studio` (browse data),
 
 ```
 src/app/            pages (/, /report, /settings) + manifest
-src/app/api/        clock, status, shifts, period, report, settings routes
+src/app/api/        clock, status, shifts, period, report, settings, keys, ai routes
 src/components/     WeekGrid, ShiftSheet, ClockButton, ReportView, SettingsView, SecretGate
 src/lib/            dates (tz-aware), periods, hours, report serializers, auth, data access
 src/db/             Drizzle schema + client (Neon in prod, PGlite locally)

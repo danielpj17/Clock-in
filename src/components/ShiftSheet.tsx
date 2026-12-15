@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { api } from "@/lib/api-client";
-import { fromLocalInput, toLocalInput } from "@/lib/dates";
+import { addDays, diffDays, fromLocalInput, isLocalDate, toLocalInput, todayIn } from "@/lib/dates";
 import { fmtDuration, isValidShiftRange, type Shift } from "@/lib/hours";
+import { DateTimeField } from "./DateTimeField";
 
 interface Props {
   /** Existing shift to edit, or null to create a new one. */
@@ -37,7 +38,26 @@ export function ShiftSheet({ shift, defaultStart, tz, onClose, onSaved }: Props)
   const inDate = fromLocalInput(clockIn, tz);
   const outDate = stillOpen ? null : fromLocalInput(clockOut, tz);
   const rangeError = inDate ? isValidShiftRange(inDate.getTime(), outDate?.getTime() ?? (stillOpen ? null : NaN)) : "Enter a clock-in time";
-  const duration = inDate && outDate ? fmtDuration(outDate.getTime() - inDate.getTime()) : null;
+  const duration = inDate && outDate && !rangeError ? fmtDuration(outDate.getTime() - inDate.getTime()) : null;
+
+  const today = todayIn(tz);
+
+  /** Moving the clock-in to another day carries the clock-out along with it. */
+  function changeClockIn(next: string) {
+    const [from] = clockIn.split("T");
+    const [to] = next.split("T");
+    const [outDay, outTime] = clockOut.split("T");
+    if (from !== to && isLocalDate(from) && isLocalDate(to) && isLocalDate(outDay)) {
+      setClockOut(`${addDays(outDay, diffDays(to, from))}T${outTime}`);
+    }
+    setClockIn(next);
+  }
+
+  function changeStillOpen(next: boolean) {
+    setStillOpen(next);
+    // Closing an open shift: start from the day it began and leave the time to fill in.
+    if (!next && !clockOut) setClockOut(`${clockIn.split("T")[0]}T`);
+  }
 
   async function save() {
     if (!inDate || rangeError) return;
@@ -86,32 +106,20 @@ export function ShiftSheet({ shift, defaultStart, tz, onClose, onSaved }: Props)
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="label">Clock in</label>
-            <input className="input" type="datetime-local" value={clockIn} onChange={(e) => setClockIn(e.target.value)} />
-          </div>
-          <div>
-            <label className="label">Clock out</label>
-            <input
-              className="input"
-              type="datetime-local"
-              value={clockOut}
-              disabled={stillOpen}
-              onChange={(e) => setClockOut(e.target.value)}
-            />
-          </div>
+        <div className="space-y-3">
+          <DateTimeField label="Clock in" value={clockIn} today={today} onChange={changeClockIn} />
+          <DateTimeField label="Clock out" value={clockOut} today={today} disabled={stillOpen} onChange={setClockOut} />
         </div>
 
-        <div className="mt-2 flex items-center gap-2 text-sm text-muted">
+        <label className="mt-3 flex w-fit cursor-pointer items-center gap-2 text-sm text-muted">
           <input
             type="checkbox"
-            aria-label="Still clocked in"
+            className="h-4 w-4 accent-accent"
             checked={stillOpen}
-            onChange={(e) => setStillOpen(e.target.checked)}
+            onChange={(e) => changeStillOpen(e.target.checked)}
           />
-          <span>Still clocked in</span>
-        </div>
+          Still clocked in
+        </label>
 
         <div className="mt-3">
           <label className="label">What did you work on?</label>

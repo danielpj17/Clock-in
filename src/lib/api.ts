@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireAuth } from "./auth";
+import { requireAuth, type Access } from "./auth";
 
 export function json(data: unknown, init?: ResponseInit) {
   return NextResponse.json(data, init);
@@ -9,10 +9,13 @@ export function error(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
 }
 
-/** Wrap a route handler with auth + uniform error handling. */
-export function handler<Ctx>(fn: (req: Request, ctx: Ctx) => Promise<Response>) {
+/**
+ * Wrap a route handler with auth + uniform error handling. `access` is the least
+ * privilege that may call it; routes are owner-only unless they opt in to AI keys.
+ */
+export function handler<Ctx>(fn: (req: Request, ctx: Ctx) => Promise<Response>, access: Access = "owner") {
   return async (req: Request, ctx: Ctx) => {
-    const denied = requireAuth(req);
+    const denied = await requireAuth(req, access);
     if (denied) return denied;
     try {
       return await fn(req, ctx);

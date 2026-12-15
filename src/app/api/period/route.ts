@@ -49,4 +49,4 @@ export const GET = handler(async (req) => {
       : `Pay period ${label}: ${hours.toFixed(2)} hrs${payText} so far, ${daysRemaining} day${daysRemaining === 1 ? "" : "s"} left.`,
     reportUrl: `${url.origin}/report?start=${period.start}`,
   });
-});
+}, "read");

@@ -42,11 +42,11 @@ From your computer, one time:
 npm install
 npx vercel link            # pick the project you just created
 npx vercel env pull .env.local
-npm run db:push            # creates the shifts + settings tables in Neon
+npm run db:push            # creates the tables in Neon
 ```
 
 (`db:push` reads `DATABASE_URL` from `.env.local`.) If you ever change
-`src/db/schema.ts`, run `npm run db:push` again.
+`src/db/schema.ts`, run `npm run db:push` again before deploying the new code.
 
 Then **Redeploy** from the Vercel dashboard (Deployments > ... > Redeploy) so the
 functions pick up `DATABASE_URL`.

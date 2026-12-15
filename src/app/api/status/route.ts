@@ -28,4 +28,4 @@ export const GET = handler(async () => {
     period: sum.period,
     settings: s,
   });
-});
+}, "read");

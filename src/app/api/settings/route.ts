@@ -4,7 +4,7 @@ import { isLocalDate } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
-export const GET = handler(async () => json({ ok: true, settings: await getSettings() }));
+export const GET = handler(async () => json({ ok: true, settings: await getSettings() }), "read");
 
 function isValidTimezone(tz: string): boolean {
   try {

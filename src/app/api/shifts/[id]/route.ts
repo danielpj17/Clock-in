@@ -45,7 +45,7 @@ export const PATCH = handler<Ctx>(async (req, { params }) => {
     .where(eq(shifts.id, id))
     .returning();
   return json({ ok: true, shift: toShift(row) });
-});
+}, "write");
 
 /** DELETE /api/shifts/:id */
 export const DELETE = handler<Ctx>(async (_req, { params }) => {

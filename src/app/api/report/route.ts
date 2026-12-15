@@ -60,4 +60,4 @@ export const GET = handler(async (req) => {
     default:
       return error("format must be json, tsv, csv, xlsx or text");
   }
-});
+}, "read");

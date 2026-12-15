@@ -11,6 +11,16 @@ export interface AppSettings {
   dayEndHour: number;
 }
 
+/** An AI key as listed in Settings; the key itself is never returned after creation. */
+export interface ApiKeyInfo {
+  id: string;
+  name: string;
+  hint: string;
+  canWrite: boolean;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
 export interface StatusResponse {
   ok: true;
   open: Shift | null;

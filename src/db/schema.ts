@@ -1,4 +1,5 @@
 import {
+  boolean,
   date,
   integer,
   numeric,
@@ -48,5 +49,21 @@ export const settings = pgTable("settings", {
   dayEndHour: integer("day_end_hour").notNull().default(22),
 });
 
+/** Revocable keys for AI assistants. Only a hash is stored; the key itself is shown once. */
+export const apiKeys = pgTable("api_keys", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  keyHash: text("key_hash").notNull().unique(),
+  // Last few characters, so keys can be told apart in Settings.
+  hint: text("hint").notNull(),
+  // false = read only; true = may also clock in/out and add or edit shifts
+  canWrite: boolean("can_write").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+});
+
 export type ShiftRow = typeof shifts.$inferSelect;
 export type SettingsRow = typeof settings.$inferSelect;
+export type ApiKeyRow = typeof apiKeys.$inferSelect;

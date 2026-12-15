@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, diffDays, endOfLocalDay, fmtTabName, localDateOf, startOfLocalDay } from "../dates";
+import { addDays, addMonths, diffDays, endOfLocalDay, fmtTabName, localDateOf, startOfLocalDay } from "../dates";
 import { daysUntilPeriodEnd, isLastDayOfPeriod, periodAt, periodBounds, periodFor, weekFor } from "../periods";
 
 const s = { periodAnchor: "2026-08-31", periodLengthDays: 14 }; // a Monday
@@ -10,6 +10,13 @@ describe("date arithmetic", () => {
     expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
     expect(diffDays("2026-09-14", "2026-08-31")).toBe(14);
     expect(diffDays("2026-08-30", "2026-08-31")).toBe(-1);
+  });
+
+  it("adds months, clamping to the last day", () => {
+    expect(addMonths("2026-12-15", 1)).toBe("2027-01-15");
+    expect(addMonths("2026-01-31", 1)).toBe("2026-02-28");
+    expect(addMonths("2026-01-31", -2)).toBe("2025-11-30");
+    expect(addMonths("2028-03-31", -1)).toBe("2028-02-29");
   });
 
   it("formats a period as a sheet tab name without zero padding", () => {

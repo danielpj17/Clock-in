@@ -13,7 +13,7 @@ export const GET = handler(async (req) => {
   const to = parseInstant(url.searchParams.get("to"), "to");
   if (!from || !to) return error("from and to are required (ISO timestamps)");
   return json({ ok: true, shifts: await listShifts(from, to) });
-});
+}, "read");
 
 interface ShiftBody {
   clockIn?: string | number;
@@ -42,4 +42,4 @@ export const POST = handler(async (req) => {
     })
     .returning();
   return json({ ok: true, shift: toShift(row) }, { status: 201 });
-});
+}, "write");

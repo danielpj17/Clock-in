@@ -186,6 +186,12 @@ timesheet" > Repeat > **Custom** > every **2 weeks** on the period-end day.
 
 All requests need `Authorization: Bearer <APP_SECRET>` (or `?token=<APP_SECRET>`).
 
+AI assistants should use their own key from **Settings > AI keys** instead. A read-only key
+also works as `?token=`, so `https://<app>/api/ai?token=<key>` is a link an assistant can
+simply open. A key that can edit only works in the `Authorization` header. Every key can call the GET routes below
+except `/api/keys`. A key with "Can edit" access can also POST and PATCH shifts
+and clock in/out. Deleting shifts, changing settings and managing keys need `APP_SECRET`.
+
 | Method | Path | Body / query | Returns |
 |---|---|---|---|
 | GET | `/api/status` | none | `open`, `state` (`in`/`out`), `status`, `todayHours`, `periodHours`, `periodPay`, `settings` |
@@ -197,6 +203,9 @@ All requests need `Authorization: Bearer <APP_SECRET>` (or `?token=<APP_SECRET>`
 | PATCH | `/api/shifts/:id` | any of `clockIn`, `clockOut` (null = still open), `note` | `shift` |
 | DELETE | `/api/shifts/:id` | none | `{ ok, id }` |
 | GET / PUT | `/api/settings` | `periodAnchor`, `periodLengthDays`, `hourlyRate`, `timezone`, `dayStartHour`, `dayEndHour` | `settings` |
+| GET | `/api/ai` | `?start=YYYY-MM-DD` (default: current + previous period) | plain-text page for AI assistants: status, all pay periods, and what belongs in each spreadsheet tab |
+| GET / POST | `/api/keys` | `{ name, canWrite }` | `keys[]`, or the new `key` (shown once) |
+| DELETE | `/api/keys/:id` | none | `{ ok, id }` |
 
 Handy: bookmark `https://<app>/api/report?format=text&token=<secret>` on your
 laptop for a plain-text copy of the current period.
