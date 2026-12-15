@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, diffDays, endOfLocalDay, localDateOf, startOfLocalDay } from "../dates";
+import { addDays, diffDays, endOfLocalDay, fmtTabName, localDateOf, startOfLocalDay } from "../dates";
 import { daysUntilPeriodEnd, isLastDayOfPeriod, periodAt, periodBounds, periodFor, weekFor } from "../periods";
 
 const s = { periodAnchor: "2026-08-31", periodLengthDays: 14 }; // a Monday
@@ -10,6 +10,11 @@ describe("date arithmetic", () => {
     expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
     expect(diffDays("2026-09-14", "2026-08-31")).toBe(14);
     expect(diffDays("2026-08-30", "2026-08-31")).toBe(-1);
+  });
+
+  it("formats a period as a sheet tab name without zero padding", () => {
+    expect(fmtTabName("2026-11-28", "2026-12-11")).toBe("11/28-12/11");
+    expect(fmtTabName("2026-09-05", "2026-09-18")).toBe("9/5-9/18");
   });
 
   it("converts instants to local dates in a zone", () => {

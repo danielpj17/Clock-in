@@ -97,3 +97,8 @@ export function fmtDateRange(start: LocalDate, end: LocalDate): string {
     ? `${fmtLocalDate(start, "MMM d")} – ${fmtLocalDate(end, "d")}`
     : `${fmtLocalDate(start, "MMM d")} – ${fmtLocalDate(end, "MMM d")}`;
 }
+
+/** `11/28-12/11`: the name given to each pay period's tab in Google Sheets. */
+export function fmtTabName(start: LocalDate, end: LocalDate): string {
+  return `${fmtLocalDate(start, "M/d")}-${fmtLocalDate(end, "M/d")}`;
+}

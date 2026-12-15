@@ -3,10 +3,11 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { api, ApiError, getSecret } from "@/lib/api-client";
-import { addDays, diffDays, isLocalDate } from "@/lib/dates";
+import { addDays, diffDays, fmtTabName, isLocalDate } from "@/lib/dates";
 import { useRefreshOnFocus } from "@/lib/hooks";
 import { fmtMoney } from "@/lib/hours";
 import type { Report } from "@/lib/report";
+import { MoreMenu } from "./MoreMenu";
 import { useGate } from "./SecretGate";
 import { Toast } from "./Toast";
 
@@ -45,12 +46,12 @@ export function ReportView() {
   }, [load]);
   useRefreshOnFocus(load);
 
-  async function copy(text: string, what: string) {
+  async function copy(text: string, what: string, failure = "Couldn't copy. Long-press the table to select it instead.") {
     try {
       await navigator.clipboard.writeText(text);
       setToast(`${what} copied`);
     } catch {
-      setToast("Couldn't copy. Long-press the table to select it instead.");
+      setToast(failure);
     }
   }
 
@@ -105,6 +106,7 @@ export function ReportView() {
   }
 
   const r = data.report;
+  const tabName = fmtTabName(r.period.start, r.period.end);
   const periodLen = diffDays(r.period.end, r.period.start) + 1;
   const go = (delta: number) => router.replace(`/report?start=${addDays(r.period.start, delta * periodLen)}`);
 
@@ -144,22 +146,27 @@ export function ReportView() {
         </div>
       </div>
 
-      <div className="mb-3 flex flex-wrap gap-2">
+      <div className="mb-3 flex gap-2">
         <button type="button" className="btn-primary" onClick={copySheet}>
           Copy for Google Sheets
         </button>
-        <button type="button" className="btn-secondary" onClick={() => copy(data.text, "Text")}>
-          Copy as text
+        <button
+          type="button"
+          className="btn-secondary"
+          title={tabName}
+          onClick={() => copy(tabName, `Tab name ${tabName}`, `Couldn't copy. The tab name is ${tabName}`)}
+        >
+          Copy dates
         </button>
-        <button type="button" className="btn-secondary" onClick={share}>
-          Share…
-        </button>
-        <button type="button" className="btn-secondary" onClick={() => download("xlsx")}>
-          Excel
-        </button>
-        <button type="button" className="btn-secondary" onClick={() => download("csv")}>
-          CSV
-        </button>
+        <MoreMenu
+          label="More export options"
+          items={[
+            { label: "Copy as text", onSelect: () => copy(data.text, "Text") },
+            { label: "Share…", onSelect: share },
+            { label: "Download Excel", onSelect: () => download("xlsx") },
+            { label: "Download CSV", onSelect: () => download("csv") },
+          ]}
+        />
       </div>
 
       {error && <p className="mb-3 text-sm text-danger">{error}</p>}
@@ -218,8 +225,8 @@ export function ReportView() {
 
       <p className="mt-3 text-xs text-muted">
         Tip: &ldquo;Copy for Google Sheets&rdquo; copies the full timesheet layout (title, summary boxes, shift table) with
-        bold and outlines — paste into cell A1. &ldquo;Excel&rdquo; downloads the same layout as a formatted .xlsx; CSV is
-        plain values only.
+        bold and outlines — paste into cell A1. &ldquo;Copy dates&rdquo; copies {tabName} for naming the sheet&rsquo;s
+        tab. Under ⋯, Excel downloads the same layout as a formatted .xlsx; CSV is plain values only.
       </p>
     </div>
   );
