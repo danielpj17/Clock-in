@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 
 /**
  * GET /api/ai?start=YYYY-MM-DD → plain-text page for AI assistants: status, every pay
- * period, and exactly what belongs in each spreadsheet tab. `start` is any date inside
- * one period to show (default: the current and previous periods).
+ * period, and how to add a finished period to the spreadsheet. `start` is any date inside
+ * one period to show (default: the last finished period and the current one).
  */
 export const GET = handler(async (req) => {
   const url = new URL(req.url);

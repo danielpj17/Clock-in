@@ -13,7 +13,7 @@ export function ApiKeysCard({ onCopy }: { onCopy: (text: string, label: string) 
   const [keys, setKeys] = useState<ApiKeyInfo[] | null>(null);
   const [name, setName] = useState("");
   const [canWrite, setCanWrite] = useState(false);
-  const [created, setCreated] = useState<{ key: string; name: string; link: string | null } | null>(null);
+  const [created, setCreated] = useState<{ key: string; info: ApiKeyInfo } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,11 +40,7 @@ export function ApiKeysCard({ onCopy }: { onCopy: (text: string, label: string) 
         method: "POST",
         body: JSON.stringify({ name: name.trim(), canWrite }),
       });
-      setCreated({
-        key: res.key,
-        name: res.info.name,
-        link: res.info.canWrite ? null : `${window.location.origin}/api/ai?token=${res.key}`,
-      });
+      setCreated(res);
       setKeys((k) => [...(k ?? []), res.info]);
       setName("");
     } catch (err) {
@@ -61,7 +57,7 @@ export function ApiKeysCard({ onCopy }: { onCopy: (text: string, label: string) 
     try {
       await api(`/api/keys/${k.id}`, { method: "DELETE" });
       setKeys((all) => (all ?? []).filter((x) => x.id !== k.id));
-      if (created?.key.endsWith(k.hint)) setCreated(null);
+      if (created?.info.id === k.id) setCreated(null);
     } catch (err) {
       fail(err);
     } finally {
@@ -73,30 +69,49 @@ export function ApiKeysCard({ onCopy }: { onCopy: (text: string, label: string) 
     <section className="card mt-4 p-4">
       <h2 className="font-semibold">AI keys</h2>
       <p className="mt-1 text-sm text-muted">
-        Let Claude or another assistant see your hours. A read-only key gives you a private link to paste into it. No key
-        can delete shifts, change settings or your rate, or manage keys.
+        Let Claude or another assistant see your hours, or fix your shifts too. No key can delete shifts, change settings
+        or your rate, or manage keys.
       </p>
 
       {created && (
         <div className="mt-3 rounded-lg bg-warn-soft p-3 text-sm text-warn-text">
-          <p className="font-medium">
-            Copy the {created.link ? "link" : "key"} for {created.name} now. It won&apos;t be shown again.
+          <p className="font-medium">Set up {created.info.name} now. These won&apos;t be shown again.</p>
+          <p className="mt-1">
+            Anyone who has them can see your hours and pay{created.info.canWrite && " and change your shifts"} until you
+            revoke the key.
           </p>
-          {created.link && <p className="mt-1">Anyone with this link can see your hours and pay until you revoke it.</p>}
-          <p className="mt-2 break-all font-mono text-xs">{created.link ?? created.key}</p>
-          <div className="mt-2 flex gap-2">
-            {created.link && (
-              <button type="button" className="btn-secondary px-2 py-1 text-xs" onClick={() => onCopy(created.link!, "Link")}>
-                Copy link
-              </button>
-            )}
-            <button type="button" className="btn-secondary px-2 py-1 text-xs" onClick={() => onCopy(created.key, "Key")}>
-              Copy key
-            </button>
-            <button type="button" className="btn-secondary px-2 py-1 text-xs" onClick={() => setCreated(null)}>
-              Done
-            </button>
-          </div>
+          {created.info.canWrite ? (
+            <>
+              <Secret
+                label="Connector URL"
+                hint="For assistants that support custom connectors (MCP), like Claude."
+                value={`${window.location.origin}/api/mcp`}
+                onCopy={onCopy}
+              />
+              <Secret
+                label="Authorization header"
+                hint="Goes with the connector URL."
+                value={`Bearer ${created.key}`}
+                onCopy={onCopy}
+              />
+              <Secret
+                label="Sign-in link"
+                hint="For assistants that use a web browser. Opens this app, signed in."
+                value={`${window.location.origin}/#secret=${created.key}`}
+                onCopy={onCopy}
+              />
+            </>
+          ) : (
+            <Secret
+              label="Private link"
+              hint="Paste it into the assistant."
+              value={`${window.location.origin}/api/ai?token=${created.key}`}
+              onCopy={onCopy}
+            />
+          )}
+          <button type="button" className="btn-secondary mt-3 px-2 py-1 text-xs" onClick={() => setCreated(null)}>
+            Done
+          </button>
         </div>
       )}
 
@@ -167,5 +182,35 @@ export function ApiKeysCard({ onCopy }: { onCopy: (text: string, label: string) 
         </div>
       </form>
     </section>
+  );
+}
+
+function Secret({
+  label,
+  hint,
+  value,
+  onCopy,
+}: {
+  label: string;
+  hint: string;
+  value: string;
+  onCopy: (text: string, label: string) => void;
+}) {
+  return (
+    <div className="mt-3 flex items-start gap-2">
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">{label}</p>
+        <p className="text-xs">{hint}</p>
+        <p className="mt-1 break-all font-mono text-xs">{value}</p>
+      </div>
+      <button
+        type="button"
+        className="btn-secondary px-2 py-1 text-xs"
+        aria-label={`Copy ${label.toLowerCase()}`}
+        onClick={() => onCopy(value, label)}
+      >
+        Copy
+      </button>
+    </div>
   );
 }

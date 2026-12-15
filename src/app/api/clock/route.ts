@@ -76,7 +76,8 @@ export const POST = handler(async (req) => {
       if (invalid) return error(invalid, 422);
       [row] = await (await db())
         .update(shifts)
-        .set({ clockOut: at, note, updatedAt: new Date() })
+        // Keep a description that was added mid-shift if this clock-out has none.
+        .set({ clockOut: at, note: note || open.note, updatedAt: new Date() })
         .where(eq(shifts.id, open.id))
         .returning();
     } else if (startedAt) {

@@ -18,6 +18,7 @@ PWA on the phone -------------------> same API, same secret
 
 - [docs/deploy.md](docs/deploy.md): Vercel + Neon setup (about 10 minutes)
 - [docs/shortcut.md](docs/shortcut.md): building the two Shortcuts, plus the API cheat sheet
+- [docs/ai.md](docs/ai.md): letting Claude, Instinct or another assistant read and edit your hours
 
 ## Develop
 
@@ -36,7 +37,7 @@ Scripts: `db:push` (apply schema to `DATABASE_URL`), `db:studio` (browse data),
 
 ```
 src/app/            pages (/, /report, /settings) + manifest
-src/app/api/        clock, status, shifts, period, report, settings, keys, ai routes
+src/app/api/        clock, status, shifts, period, report, settings, keys, ai, mcp routes
 src/components/     WeekGrid, ShiftSheet, ClockButton, ReportView, SettingsView, SecretGate
 src/lib/            dates (tz-aware), periods, hours, report serializers, auth, data access
 src/db/             Drizzle schema + client (Neon in prod, PGlite locally)

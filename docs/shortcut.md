@@ -203,7 +203,8 @@ and clock in/out. Deleting shifts, changing settings and managing keys need `APP
 | PATCH | `/api/shifts/:id` | any of `clockIn`, `clockOut` (null = still open), `note` | `shift` |
 | DELETE | `/api/shifts/:id` | none | `{ ok, id }` |
 | GET / PUT | `/api/settings` | `periodAnchor`, `periodLengthDays`, `hourlyRate`, `timezone`, `dayStartHour`, `dayEndHour` | `settings` |
-| GET | `/api/ai` | `?start=YYYY-MM-DD` (default: current + previous period) | plain-text page for AI assistants: status, all pay periods, and what belongs in each spreadsheet tab |
+| GET | `/api/ai` | `?start=YYYY-MM-DD` (default: current + previous period) | plain-text page for AI assistants: status, all pay periods, and how to add a finished one to the spreadsheet |
+| POST | `/api/mcp` | MCP (streamable HTTP) | tools for AI assistants, see [ai.md](./ai.md) |
 | GET / POST | `/api/keys` | `{ name, canWrite }` | `keys[]`, or the new `key` (shown once) |
 | DELETE | `/api/keys/:id` | none | `{ ok, id }` |
 

@@ -11,6 +11,7 @@ vi.mock("@/db/client", () => ({ db: async () => mem }));
 
 import * as ai from "@/app/api/ai/route";
 import * as clock from "@/app/api/clock/route";
+import * as mcp from "@/app/api/mcp/route";
 import * as keys from "@/app/api/keys/route";
 import * as key from "@/app/api/keys/[id]/route";
 import * as period from "@/app/api/period/route";
@@ -52,6 +53,7 @@ beforeEach(async () => {
 
 const READ = { ai: ai.GET, status: status.GET, period: period.GET, report: report.GET, shifts: shifts.GET, settings: settings.GET };
 const WRITE = { clock: clock.POST, addShift: shifts.POST, editShift: shift.PATCH };
+const MCP = { mcp: mcp.POST };
 const OWNER_ONLY = {
   deleteShift: shift.DELETE,
   saveSettings: settings.PUT,
@@ -61,7 +63,7 @@ const OWNER_ONLY = {
 };
 
 describe("API access", () => {
-  it.each(Object.entries({ ...READ, ...WRITE, ...OWNER_ONLY }))("%s rejects missing and unknown credentials", async (_n, route) => {
+  it.each(Object.entries({ ...READ, ...WRITE, ...MCP, ...OWNER_ONLY }))("%s rejects missing and unknown credentials", async (_n, route) => {
     expect((await call(route, null)).status).toBe(401);
     expect((await call(route, "wrong")).status).toBe(401);
     expect((await call(route, "clockin_wrong")).status).toBe(401);
